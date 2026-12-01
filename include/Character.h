@@ -6,6 +6,7 @@
 #include <string>
 
 #include "Component.h"
+#include "Sound.h"
 #include "Timer.h"
 #include "Vec2.h"
 
@@ -28,16 +29,23 @@ public:
     void Update(float dt) override;
     void Render() override;
     void Issue(Command task);
+    void NotifyCollision(GameObject& other) override;
+    Vec2 GetPosition() const;
 
     static Character* player;
 
 private:
+    void Damage(int damage);
+
     std::weak_ptr<GameObject> gun;
     std::queue<Command> taskQueue;
     Vec2 speed;
     float linearSpeed;
     int hp;
     Timer deathTimer;
+    Timer damageCooldown;
+    Sound hitSound;
+    Sound deathSound;
     bool facingLeft;
 };
 

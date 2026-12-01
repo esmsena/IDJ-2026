@@ -2,21 +2,27 @@
 
 #include "Animation.h"
 #include "Animator.h"
+#include "Bullet.h"
 #include "Camera.h"
+#include "Collider.h"
 #include "Game.h"
 #include "GameObject.h"
 #include "Gun.h"
 #include "SpriteRenderer.h"
 #include "State.h"
+#include "Zombie.h"
 
 namespace {
 const float DEATH_DURATION = 3.0f;
+const float ZOMBIE_HIT_COOLDOWN = 1.0f;
+const int ZOMBIE_DAMAGE = 10;
 }
 
 Character* Character::player = nullptr;
 
 Character::Character(GameObject& associated, const std::string& sprite)
-    : Component(associated), linearSpeed(250.0f), hp(100), facingLeft(false) {
+    : Component(associated), linearSpeed(250.0f), hp(100), hitSound("audio/Hit1.wav"),
+      deathSound("audio/Dead.wav"), facingLeft(false) {
     associated.AddComponent(new SpriteRenderer(associated, sprite, 3, 4));
 
     auto* animator = new Animator(associated);
@@ -41,9 +47,12 @@ void Character::Start() {
     auto* gunObject = new GameObject();
     gunObject->AddComponent(new Gun(*gunObject, state.GetObjectPtr(&associated)));
     gun = state.AddObject(gunObject);
+
+    associated.AddComponent(new Collider(associated, Vec2(0.6f, 0.9f)));
 }
 
 void Character::Update(float dt) {
+    damageCooldown.Update(dt);
     speed = Vec2();
 
     while (!taskQueue.empty()) {
@@ -82,4 +91,43 @@ void Character::Render() {}
 
 void Character::Issue(Command task) {
     taskQueue.push(task);
+}
+
+void Character::NotifyCollision(GameObject& other) {
+    if (hp <= 0) return;
+
+    if (Bullet* bullet = other.GetComponent<Bullet>()) {
+        const bool isPlayer = this == player;
+        if (bullet->targetsPlayer == isPlayer) {
+            Damage(bullet->GetDamage());
+        }
+    } else if (other.GetComponent<Zombie>() != nullptr) {
+        if (damageCooldown.Get() > ZOMBIE_HIT_COOLDOWN) {
+            damageCooldown.Restart();
+            Damage(ZOMBIE_DAMAGE);
+        }
+    }
+}
+
+Vec2 Character::GetPosition() const {
+    return associated.box.GetCenter();
+}
+
+void Character::Damage(int damage) {
+    hp -= damage;
+    if (hp > 0) {
+        hitSound.Play(1);
+        return;
+    }
+
+    deathSound.Play(1);
+    deathTimer.Restart();
+    if (Collider* collider = associated.GetComponent<Collider>()) {
+        associated.RemoveComponent(collider);
+    }
+    // Sem player, a camera para de seguir e os inimigos param de persegui-lo.
+    if (player == this) {
+        player = nullptr;
+        Camera::Unfollow();
+    }
 }

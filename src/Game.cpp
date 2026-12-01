@@ -1,6 +1,7 @@
 #include "Game.h"
 
 #include <cstdlib>
+#include <ctime>
 #include <iostream>
 #include <stdexcept>
 
@@ -28,6 +29,7 @@ Game::Game(const std::string& title, int width, int height)
         throw std::logic_error("Ja existe uma instancia de Game em execucao.");
     }
     instance = this;
+    std::srand(static_cast<unsigned>(std::time(nullptr)));
 
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER) != 0) {
         throw std::runtime_error(std::string("Erro ao iniciar SDL: ") + SDL_GetError());

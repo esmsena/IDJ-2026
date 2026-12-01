@@ -25,6 +25,8 @@ public:
     State& operator=(const State&) = delete;
 
 private:
+    void CheckCollisions();
+
     Music music;
     bool quitRequested;
     bool started;

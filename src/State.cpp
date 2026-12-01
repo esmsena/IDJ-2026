@@ -4,12 +4,15 @@
 
 #include "Camera.h"
 #include "Character.h"
+#include "Collider.h"
+#include "Collision.h"
 #include "GameObject.h"
 #include "InputManager.h"
 #include "PlayerController.h"
 #include "SpriteRenderer.h"
 #include "TileMap.h"
 #include "TileSet.h"
+#include "WaveSpawner.h"
 #include "Zombie.h"
 
 namespace {
@@ -38,6 +41,10 @@ State::State() : music(), quitRequested(false), started(false) {
     character->box.y = 1280.0f;
     AddObject(character);
     Camera::Follow(character);
+
+    auto* spawner = new GameObject();
+    spawner->AddComponent(new WaveSpawner(*spawner));
+    AddObject(spawner);
 }
 
 void State::Start() {
@@ -77,6 +84,7 @@ void State::Update(float dt) {
     }
 
     Camera::Update(dt);
+    CheckCollisions();
 
     for (std::size_t index = 0; index < objectArray.size();) {
         if (objectArray[index]->IsDead()) {
@@ -103,6 +111,38 @@ void State::Render() const {
 
     for (GameObject* object : renderOrder) {
         object->Render();
+    }
+}
+
+// Cada par de objetos com Collider e testado uma unica vez (j comeca depois de i).
+void State::CheckCollisions() {
+    std::vector<GameObject*> colliding;
+    for (const auto& object : objectArray) {
+        if (object->GetComponent<Collider>() != nullptr) {
+            colliding.push_back(object.get());
+        }
+    }
+
+    for (std::size_t i = 0; i < colliding.size(); ++i) {
+        for (std::size_t j = i + 1; j < colliding.size(); ++j) {
+            GameObject* first = colliding[i];
+            GameObject* second = colliding[j];
+            // Busca o Collider de novo: uma colisao anterior pode te-lo removido.
+            Collider* firstCollider = first->GetComponent<Collider>();
+            Collider* secondCollider = second->GetComponent<Collider>();
+            if (firstCollider == nullptr || secondCollider == nullptr ||
+                first->IsDead() || second->IsDead()) {
+                continue;
+            }
+
+            const float firstAngle = static_cast<float>(first->angleDeg) / RAD_TO_DEG;
+            const float secondAngle = static_cast<float>(second->angleDeg) / RAD_TO_DEG;
+            if (Collision::IsColliding(firstCollider->box, secondCollider->box,
+                                       firstAngle, secondAngle)) {
+                first->NotifyCollision(*second);
+                second->NotifyCollision(*first);
+            }
+        }
     }
 }
 

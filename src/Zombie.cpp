@@ -2,45 +2,66 @@
 
 #include "Animation.h"
 #include "Animator.h"
-#include "Camera.h"
+#include "Bullet.h"
+#include "Character.h"
+#include "Collider.h"
 #include "GameObject.h"
-#include "InputManager.h"
 #include "SpriteRenderer.h"
 
 namespace {
-const int CLICK_DAMAGE = 25;
+const float SPEED = 100.0f;
 const float HIT_DURATION = 0.5f;
 const float CORPSE_DURATION = 5.0f;
 }
 
+int Zombie::zombieCounter = 0;
+
 Zombie::Zombie(GameObject& associated, int hitpoints)
     : Component(associated), hitpoints(hitpoints), deathSound("audio/Dead.wav"),
-      hitSound("audio/Hit0.wav"), hit(false) {
+      hitSound("audio/Hit0.wav"), hit(false), facingLeft(false) {
+    ++zombieCounter;
+
     auto* renderer = new SpriteRenderer(associated, "img/Enemy.png", 3, 2);
     associated.AddComponent(renderer);
 
     auto* animator = new Animator(associated);
     animator->AddAnimation("walking", Animation(0, 3, 0.15f));
+    animator->AddAnimation("walkingLeft", Animation(0, 3, 0.15f, SDL_FLIP_HORIZONTAL));
     animator->AddAnimation("hit", Animation(4, 4, 0.0f));
+    animator->AddAnimation("hitLeft", Animation(4, 4, 0.0f, SDL_FLIP_HORIZONTAL));
     animator->AddAnimation("dead", Animation(5, 5, 0.0f));
+    animator->AddAnimation("deadLeft", Animation(5, 5, 0.0f, SDL_FLIP_HORIZONTAL));
     animator->SetAnimation("walking");
     associated.AddComponent(animator);
 }
 
+Zombie::~Zombie() {
+    --zombieCounter;
+}
+
+void Zombie::Start() {
+    associated.AddComponent(new Collider(associated, Vec2(0.6f, 0.8f)));
+}
+
 void Zombie::Damage(int damage) {
+    if (hitpoints <= 0) return;
+
     hitpoints -= damage;
     hitSound.Play(1);
 
-    Animator* animator = associated.GetComponent<Animator>();
-    if (hitpoints <= 0 && hitpoints + damage > 0) {
+    if (hitpoints <= 0) {
         hit = false;
         deathTimer.Restart();
-        if (animator != nullptr) animator->SetAnimation("dead");
+        PlayAnimation("dead");
         deathSound.Play(1);
-    } else if (hitpoints > 0) {
+        // Morto nao da dano nem "come" Bullets.
+        if (Collider* collider = associated.GetComponent<Collider>()) {
+            associated.RemoveComponent(collider);
+        }
+    } else {
         hit = true;
         hitTimer.Restart();
-        if (animator != nullptr) animator->SetAnimation("hit");
+        PlayAnimation("hit");
     }
 }
 
@@ -55,20 +76,31 @@ void Zombie::Update(float dt) {
         return;
     }
 
-    if (hit && hitTimer.Get() > HIT_DURATION) {
-        hit = false;
-        if (Animator* animator = associated.GetComponent<Animator>()) {
-            animator->SetAnimation("walking");
+    if (Character::player != nullptr) {
+        const Vec2 toPlayer = Character::player->GetPosition() - associated.box.GetCenter();
+        const float step = SPEED * dt;
+        if (toPlayer.Magnitude() > step) {
+            associated.box += toPlayer.Normalized() * step;
+            if (toPlayer.x != 0.0f) facingLeft = toPlayer.x < 0.0f;
         }
     }
 
-    InputManager& input = InputManager::GetInstance();
-    if (input.MousePress(LEFT_MOUSE_BUTTON)) {
-        const Vec2 mouse(input.GetMouseX() + Camera::pos.x, input.GetMouseY() + Camera::pos.y);
-        if (associated.box.Contains(mouse)) {
-            Damage(CLICK_DAMAGE);
-        }
+    if (hit && hitTimer.Get() > HIT_DURATION) {
+        hit = false;
     }
+    PlayAnimation(hit ? "hit" : "walking");
 }
 
 void Zombie::Render() {}
+
+void Zombie::NotifyCollision(GameObject& other) {
+    if (Bullet* bullet = other.GetComponent<Bullet>()) {
+        Damage(bullet->GetDamage());
+    }
+}
+
+void Zombie::PlayAnimation(const std::string& name) {
+    if (Animator* animator = associated.GetComponent<Animator>()) {
+        animator->SetAnimation(facingLeft ? name + "Left" : name);
+    }
+}

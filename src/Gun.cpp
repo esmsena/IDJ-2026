@@ -5,6 +5,7 @@
 #include "Animation.h"
 #include "Animator.h"
 #include "Bullet.h"
+#include "Character.h"
 #include "Game.h"
 #include "GameObject.h"
 #include "SpriteRenderer.h"
@@ -17,6 +18,8 @@ const float BARREL_LENGTH = 36.0f;
 const float BULLET_SPEED = 800.0f;
 const int BULLET_DAMAGE = 25;
 const float BULLET_MAX_DISTANCE = 900.0f;
+const int PELLETS = 3;
+const float PELLET_SPREAD = 0.12f;
 
 const float SHOT_TIME = 0.25f;
 const float RELOAD_FRAME_TIME = 0.04f;
@@ -86,11 +89,18 @@ void Gun::Shoot(Vec2 target) {
     cooldownState = AFTER_SHOT;
     cdTimer.Restart();
 
-    auto* bullet = new GameObject();
-    bullet->AddComponent(new Bullet(*bullet, angle, BULLET_SPEED, BULLET_DAMAGE,
-                                    BULLET_MAX_DISTANCE));
-    bullet->box.SetCenter(origin + Vec2(BODY_DISTANCE + BARREL_LENGTH, 0.0f).Rotated(angle));
-    Game::GetInstance().GetState().AddObject(bullet);
+    const bool targetsPlayer = owner->GetComponent<Character>() != Character::player;
+    const Vec2 muzzle = origin + Vec2(BODY_DISTANCE + BARREL_LENGTH, 0.0f).Rotated(angle);
+    // Escopeta so para o jogador; os NPCs atiram uma bala por vez.
+    const int pellets = targetsPlayer ? 1 : PELLETS;
+    for (int pellet = 0; pellet < pellets; ++pellet) {
+        const float pelletAngle = angle + (pellet - (pellets - 1) / 2.0f) * PELLET_SPREAD;
+        auto* bullet = new GameObject();
+        bullet->AddComponent(new Bullet(*bullet, pelletAngle, BULLET_SPEED, BULLET_DAMAGE,
+                                        BULLET_MAX_DISTANCE, targetsPlayer));
+        bullet->box.SetCenter(muzzle);
+        Game::GetInstance().GetState().AddObject(bullet);
+    }
 }
 
 void Gun::PlayAnimation(const std::string& name) {

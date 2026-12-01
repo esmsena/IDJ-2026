@@ -17,9 +17,17 @@ void GameObject::Start() {
     started = true;
 }
 
+// Indices em vez de iteradores: um componente pode remover outro (ex.: o Collider
+// de um Zombie que morreu) durante a chamada.
 void GameObject::Update(float dt) {
-    for (Component* component : components) {
-        component->Update(dt);
+    for (std::size_t index = 0; index < components.size(); ++index) {
+        components[index]->Update(dt);
+    }
+}
+
+void GameObject::NotifyCollision(GameObject& other) {
+    for (std::size_t index = 0; index < components.size(); ++index) {
+        components[index]->NotifyCollision(other);
     }
 }
 

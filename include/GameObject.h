@@ -15,6 +15,7 @@ public:
     void Start();
     void Update(float dt);
     void Render();
+    void NotifyCollision(GameObject& other);
     bool IsDead() const;
     void RequestDelete();
     void AddComponent(Component* component);
