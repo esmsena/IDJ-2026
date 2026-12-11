@@ -1,6 +1,8 @@
 #ifndef GAME_H
 #define GAME_H
 
+#include <memory>
+#include <stack>
 #include <string>
 
 #include "SDL_include.h"
@@ -14,7 +16,8 @@ public:
     ~Game();
 
     SDL_Renderer* GetRenderer() const;
-    State& GetState() const;
+    State& GetCurrentState() const;
+    void Push(State* state);
     float GetDeltaTime() const;
     void Run();
 
@@ -28,7 +31,8 @@ private:
     static Game* instance;
     SDL_Window* window;
     SDL_Renderer* renderer;
-    State* state;
+    State* storedState;
+    std::stack<std::unique_ptr<State>> stateStack;
     int frameStart;
     float dt;
 };

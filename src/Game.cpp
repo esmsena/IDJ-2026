@@ -9,6 +9,15 @@
 #include "State.h"
 #include "Resources.h"
 
+namespace {
+void ClearResources() {
+    Resources::ClearImages();
+    Resources::ClearMusics();
+    Resources::ClearSounds();
+    Resources::ClearFonts();
+}
+}
+
 Game* Game::instance = nullptr;
 
 Game& Game::GetInstance(const std::string& title, int width, int height) {
@@ -24,7 +33,7 @@ Game& Game::GetInstance(const std::string& title, int width, int height) {
 }
 
 Game::Game(const std::string& title, int width, int height)
-    : window(nullptr), renderer(nullptr), state(nullptr), frameStart(0), dt(0.0f) {
+    : window(nullptr), renderer(nullptr), storedState(nullptr), frameStart(0), dt(0.0f) {
     if (instance != nullptr) {
         throw std::logic_error("Ja existe uma instancia de Game em execucao.");
     }
@@ -50,6 +59,10 @@ Game::Game(const std::string& title, int width, int height)
     }
     Mix_AllocateChannels(32);
 
+    if (TTF_Init() != 0) {
+        throw std::runtime_error(std::string("Erro ao iniciar SDL_ttf: ") + TTF_GetError());
+    }
+
     window = SDL_CreateWindow(title.c_str(), SDL_WINDOWPOS_CENTERED,
                               SDL_WINDOWPOS_CENTERED, width, height, 0);
     if (window == nullptr) {
@@ -64,12 +77,16 @@ Game::Game(const std::string& title, int width, int height)
         throw std::runtime_error(std::string("Erro ao criar renderizador: ") + SDL_GetError());
     }
 
-    state = new State();
     frameStart = static_cast<int>(SDL_GetTicks());
 }
 
 Game::~Game() {
-    delete state;
+    delete storedState;
+    while (!stateStack.empty()) {
+        stateStack.pop();
+    }
+    ClearResources();
+    TTF_Quit();
     Mix_CloseAudio();
     Mix_Quit();
     IMG_Quit();
@@ -82,8 +99,14 @@ SDL_Renderer* Game::GetRenderer() const {
     return renderer;
 }
 
-State& Game::GetState() const {
-    return *state;
+State& Game::GetCurrentState() const {
+    return *stateStack.top();
+}
+
+// O estado so entra na pilha no comeco do proximo frame (ver Run).
+void Game::Push(State* state) {
+    delete storedState;
+    storedState = state;
 }
 
 float Game::GetDeltaTime() const {
@@ -97,19 +120,46 @@ void Game::CalculateDeltaTime() {
 }
 
 void Game::Run() {
-    state->Start();
+    if (storedState == nullptr) {
+        return;
+    }
+    stateStack.emplace(storedState);
+    storedState = nullptr;
+    stateStack.top()->Start();
 
-    while (!state->QuitRequested()) {
+    while (!stateStack.empty() && !stateStack.top()->QuitRequested()) {
+        if (stateStack.top()->PopRequested()) {
+            stateStack.pop();
+            // O estado que saiu soltou seus recursos; o que ninguem mais usa e liberado.
+            ClearResources();
+            if (!stateStack.empty()) {
+                stateStack.top()->Resume();
+            }
+        }
+        if (storedState != nullptr) {
+            if (!stateStack.empty()) {
+                stateStack.top()->Pause();
+            }
+            stateStack.emplace(storedState);
+            storedState = nullptr;
+            stateStack.top()->Start();
+        }
+        if (stateStack.empty()) {
+            break;
+        }
+
         CalculateDeltaTime();
         InputManager::GetInstance().Update();
-        state->Update(dt);
+        stateStack.top()->Update(dt);
         SDL_RenderClear(renderer);
-        state->Render();
+        stateStack.top()->Render();
         SDL_RenderPresent(renderer);
         SDL_Delay(33);
     }
 
-    Resources::ClearImages();
-    Resources::ClearMusics();
-    Resources::ClearSounds();
+    // Os estados usam os recursos, entao saem antes deles.
+    while (!stateStack.empty()) {
+        stateStack.pop();
+    }
+    ClearResources();
 }

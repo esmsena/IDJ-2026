@@ -1,6 +1,7 @@
 #ifndef SPRITE_H
 #define SPRITE_H
 
+#include <memory>
 #include <string>
 
 #include "SDL_include.h"
@@ -30,7 +31,7 @@ public:
     Sprite& operator=(const Sprite&) = delete;
 
 private:
-    SDL_Texture* texture;
+    std::shared_ptr<SDL_Texture> texture;
     int width;
     int height;
     SDL_Rect clipRect;

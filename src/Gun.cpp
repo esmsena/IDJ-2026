@@ -99,7 +99,7 @@ void Gun::Shoot(Vec2 target) {
         bullet->AddComponent(new Bullet(*bullet, pelletAngle, BULLET_SPEED, BULLET_DAMAGE,
                                         BULLET_MAX_DISTANCE, targetsPlayer));
         bullet->box.SetCenter(muzzle);
-        Game::GetInstance().GetState().AddObject(bullet);
+        Game::GetInstance().GetCurrentState().AddObject(bullet);
     }
 }
 

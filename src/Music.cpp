@@ -4,7 +4,7 @@
 
 #include "Resources.h"
 
-Music::Music() : music(nullptr) {}
+Music::Music() : music() {}
 
 Music::Music(const std::string& file) : Music() {
     Open(file);
@@ -15,7 +15,7 @@ Music::~Music() {
 }
 
 void Music::Play(int times) const {
-    if (music != nullptr && Mix_PlayMusic(music, times) == -1) {
+    if (music != nullptr && Mix_PlayMusic(music.get(), times) == -1) {
         std::cerr << "Nao foi possivel tocar a musica: " << Mix_GetError() << '\n';
     }
 }

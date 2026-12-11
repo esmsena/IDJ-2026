@@ -84,7 +84,7 @@ void WaveSpawner::SpawnZombie() {
     auto* zombie = new GameObject();
     zombie->AddComponent(new Zombie(*zombie));
     zombie->box.SetCenter(SpawnPosition());
-    Game::GetInstance().GetState().AddObject(zombie);
+    Game::GetInstance().GetCurrentState().AddObject(zombie);
 }
 
 void WaveSpawner::SpawnNpc() {
@@ -92,5 +92,5 @@ void WaveSpawner::SpawnNpc() {
     npc->AddComponent(new Character(*npc, "img/NPC.png"));
     npc->AddComponent(new AIController(*npc));
     npc->box.SetCenter(SpawnPosition());
-    Game::GetInstance().GetState().AddObject(npc);
+    Game::GetInstance().GetCurrentState().AddObject(npc);
 }

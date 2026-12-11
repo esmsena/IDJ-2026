@@ -5,7 +5,7 @@
 #include "Resources.h"
 
 Sprite::Sprite()
-    : cameraFollower(false), texture(nullptr), width(0), height(0),
+    : cameraFollower(false), texture(), width(0), height(0),
       clipRect({0, 0, 0, 0}), frameCountW(1), frameCountH(1),
       flip(SDL_FLIP_NONE), scale(1.0f, 1.0f) {}
 
@@ -23,7 +23,7 @@ void Sprite::Open(const std::string& file) {
     texture = Resources::GetImage(file);
     if (texture == nullptr) return;
 
-    SDL_QueryTexture(texture, nullptr, nullptr, &width, &height);
+    SDL_QueryTexture(texture.get(), nullptr, nullptr, &width, &height);
     SetFrame(0);
 }
 
@@ -40,7 +40,7 @@ void Sprite::Render(int x, int y, int w, int h, float angle) const {
         destination.x -= static_cast<int>(Camera::pos.x);
         destination.y -= static_cast<int>(Camera::pos.y);
     }
-    SDL_RenderCopyEx(Game::GetInstance().GetRenderer(), texture, &clipRect, &destination,
+    SDL_RenderCopyEx(Game::GetInstance().GetRenderer(), texture.get(), &clipRect, &destination,
                      angle, nullptr, flip);
 }
 

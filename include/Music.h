@@ -1,6 +1,7 @@
 #ifndef MUSIC_H
 #define MUSIC_H
 
+#include <memory>
 #include <string>
 
 #include "SDL_include.h"
@@ -20,7 +21,7 @@ public:
     Music& operator=(const Music&) = delete;
 
 private:
-    Mix_Music* music;
+    std::shared_ptr<Mix_Music> music;
 };
 
 #endif

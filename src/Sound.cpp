@@ -4,7 +4,7 @@
 
 #include "Resources.h"
 
-Sound::Sound() : chunk(nullptr), channel(-1) {}
+Sound::Sound() : chunk(), channel(-1) {}
 
 Sound::Sound(const std::string& file) : Sound() {
     Open(file);
@@ -17,7 +17,7 @@ Sound::~Sound() {
 void Sound::Play(int times) {
     if (chunk == nullptr) return;
 
-    channel = Mix_PlayChannel(-1, chunk, times - 1);
+    channel = Mix_PlayChannel(-1, chunk.get(), times - 1);
     if (channel == -1) {
         std::cerr << "Nao foi possivel tocar o som: " << Mix_GetError() << '\n';
     }
@@ -25,7 +25,7 @@ void Sound::Play(int times) {
 
 void Sound::Stop() {
     if (chunk != nullptr && channel != -1 &&
-        Mix_Playing(channel) != 0 && Mix_GetChunk(channel) == chunk) {
+        Mix_Playing(channel) != 0 && Mix_GetChunk(channel) == chunk.get()) {
         Mix_HaltChannel(channel);
         channel = -1;
     }

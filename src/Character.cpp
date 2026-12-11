@@ -1,5 +1,7 @@
 #include "Character.h"
 
+#include <algorithm>
+
 #include "Animation.h"
 #include "Animator.h"
 #include "Bullet.h"
@@ -16,6 +18,15 @@ namespace {
 const float DEATH_DURATION = 3.0f;
 const float ZOMBIE_HIT_COOLDOWN = 1.0f;
 const int ZOMBIE_DAMAGE = 10;
+
+const Rect MAP_LIMITS(640.0f, 512.0f, 1280.0f, 1536.0f);
+
+// Os NPCs nascem fora do mapa, entao so o movimento para longe dele e barrado.
+float LimitMovement(float previous, float current, float min, float max) {
+    if (current < min && current < previous) return std::min(previous, min);
+    if (current > max && current > previous) return std::max(previous, max);
+    return current;
+}
 }
 
 Character* Character::player = nullptr;
@@ -43,7 +54,7 @@ Character::~Character() {
 }
 
 void Character::Start() {
-    State& state = Game::GetInstance().GetState();
+    State& state = Game::GetInstance().GetCurrentState();
     auto* gunObject = new GameObject();
     gunObject->AddComponent(new Gun(*gunObject, state.GetObjectPtr(&associated)));
     gun = state.AddObject(gunObject);
@@ -70,7 +81,11 @@ void Character::Update(float dt) {
         }
     }
 
-    associated.box += speed * dt;
+    Rect& box = associated.box;
+    const Vec2 previous(box.x, box.y);
+    box += speed * dt;
+    box.x = LimitMovement(previous.x, box.x, MAP_LIMITS.x, MAP_LIMITS.x + MAP_LIMITS.w - box.w);
+    box.y = LimitMovement(previous.y, box.y, MAP_LIMITS.y, MAP_LIMITS.y + MAP_LIMITS.h - box.h);
     if (speed.x != 0.0f) facingLeft = speed.x < 0.0f;
 
     Animator* animator = associated.GetComponent<Animator>();

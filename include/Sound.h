@@ -1,6 +1,7 @@
 #ifndef SOUND_H
 #define SOUND_H
 
+#include <memory>
 #include <string>
 
 #include "SDL_include.h"
@@ -17,7 +18,7 @@ public:
     bool IsOpen() const;
 
 private:
-    Mix_Chunk* chunk;
+    std::shared_ptr<Mix_Chunk> chunk;
     int channel;
 };
 

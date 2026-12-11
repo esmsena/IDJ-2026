@@ -11,13 +11,14 @@ Projeto desenvolvido para a disciplina de Introducao ao Desenvolvimento de Jogos
 - SDL2
 - SDL2_image
 - SDL2_mixer
+- SDL2_ttf
 - `pkg-config`
 - `make`
 
 No Ubuntu/Debian, as dependencias podem ser instaladas com:
 
 ```bash
-sudo apt install build-essential make pkg-config libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev
+sudo apt install build-essential make pkg-config libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev
 ```
 
 ## Como executar
@@ -34,4 +35,4 @@ Em seguida, execute o jogo:
 ./game
 ```
 
-Os arquivos de imagem devem permanecer em `Recursos/img` e os arquivos de audio em `Recursos/audio`.
+Os arquivos de imagem devem permanecer em `Recursos/img`, os arquivos de audio em `Recursos/audio` e a fonte em `Recursos/font`.
